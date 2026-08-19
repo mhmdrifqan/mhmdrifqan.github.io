@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kasir Mini Alfamart</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1220;
+      --panel: rgba(15, 23, 42, 0.92);
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --danger: #f87171;
+      --shadow: 0 28px 80px rgba(15, 23, 42, 0.4);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.16), transparent 24%),
+                  linear-gradient(180deg, #020617 0%, #0f1726 100%);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .app {
+      width: min(1200px, 100%);
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      max-width: 1100px;
+    }
+
+    header {
+      padding: 24px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+    }
+
+    header h1 { margin: 0; font-size: clamp(1.6rem, 2.2vw, 2.4rem); }
+    .tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .tab-button {
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text);
+      padding: 0.9rem 1.25rem;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: all 180ms ease;
+      font-weight: 600;
+    }
+
+    .tab-button.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: #dbeafe;
+    }
+
+    .tab-button.disabled { opacity: 0.45; pointer-events: none; }
+    main { padding: 28px; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02);
+    }
+
+    .grid { display: grid; gap: 20px; }
+    .grid-2 { grid-template-columns: 1fr 1fr; }
+    .form-group { display: grid; gap: 10px; margin-bottom: 18px; }
+    .form-group label { color: var(--muted); font-size: 0.95rem; }
+    input, select, button {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      background: rgba(15, 23, 42, 0.88);
+      color: var(--text);
+      padding: 14px 16px;
+      font-size: 1rem;
+    }
+
+    input:focus, select:focus { outline: 2px solid rgba(56, 189, 248, 0.4); outline-offset: 2px; }
+    button { cursor: pointer; border: none; transition: transform 150ms ease, background-color 150ms ease; }
+    button.primary { background: linear-gradient(135deg, #22c55e, #38bdf8); color: #020617; font-weight: 700; }
+    button.secondary { background: rgba(148, 163, 184, 0.12); color: var(--text); }
+    button.primary:hover, button.secondary:hover { transform: translateY(-1px); }
+
+    .status { margin-top: 10px; padding: 12px 14px; border-radius: 14px; font-size: 0.95rem; line-height: 1.45; }
+    .status.success { background: rgba(34, 197, 94, 0.12); color: #a7f3d0; border: 1px solid rgba(34, 197, 94, 0.2); }
+    .status.error { background: rgba(248, 113, 113, 0.12); color: #fecaca; border: 1px solid rgba(248, 113, 113, 0.2); }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 0.95rem; }
+    table th, table td { padding: 12px 14px; text-align: left; border-bottom: 1px solid rgba(148, 163, 184, 0.12); }
+    table th { color: var(--muted); font-weight: 600; }
+
+    .summary { display: grid; gap: 12px; margin-top: 20px; }
+    .summary-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 16px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148, 163, 184, 0.08); }
+    .summary-item strong { color: #f8fafc; }
+    .small { color: var(--muted); font-size: 0.92rem; }
+    .history-entry { margin-bottom: 16px; padding: 18px; border-radius: 18px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148, 163, 184, 0.1); }
+    .history-entry h4 { margin: 0 0 10px; font-size: 1rem; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Kasir Mini Alfamart</h1>
+        <p class="small">Login untuk akses Kasir dan Stok.</p>
+      </div>
+      <div class="tabs">
+        <button class="tab-button active" data-page="login">Login</button>
+        <button class="tab-button disabled" data-page="sales">Kasir</button>
+        <button class="tab-button disabled" data-page="stock">Stok</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="page-login" class="page active">
+        <div class="panel">
+          <div class="grid grid-2">
+            <div>
+              <div class="form-group">
+              <label for="employee-username">Username</label>
+                <input id="employee-username" type="text" placeholder="kasir" autocomplete="username" />
+            </div>
+              <div class="form-group">
+              <label for="employee-password">Password</label>
+                <input id="employee-password" type="password" placeholder="1234" autocomplete="current-password" />
+              </div>
+              <button id="login-button" class="primary">Masuk</button>
+              <div id="login-status" class="status">Gunakan username <strong>kasir</strong> dan password <strong>1234</strong>.</div>
+            </div>
+            <div>
+              <p class="small">Login berhasil akan membuka halaman Kasir dan halaman Stok.</p>
+              <ul class="small">
+                <li>Kasir: tambah barang ke keranjang, atur diskon, dan checkout.</li>
+                <li>Stok: update stok dan diskon produk dan lihat riwayat transaksi.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="status" id="login-status">Contoh akun: kasir / 1234</p>
+        </div>
+      </section>
+
+      <section id="page-sales" class="page">
+        <div class="grid grid-2" style="gap:24px;">
+        <div class="panel">
+            <h2>Input Barang</h2>
+            <div class="form-group">
+              <label for="item-code">Kode Barang</label>
+              <input id="item-code" type="text" placeholder="A001" />
+            </div>
+            <div class="form-group">
+              <label for="item-qty">Jumlah</label>
+              <input id="item-qty" type="number" min="1" value="1" />
+            </div>
+            <button id="add-item" class="primary">Tambah ke Keranjang</button>
+            <div id="sales-status" class="status">Tambahkan barang dengan kode yang tersedia.</div>
+          </div>
+
+          <div class="panel">
+            <h2>Keranjang & Pembayaran</h2>
+            <div class="summary">
+              <div class="summary-item"><span>Total</span><strong id="total-price">Rp 0</strong></div>
+              <div class="summary-item"><span>Diskon (%)</span><strong><input id="discount-percent" type="number" min="0" max="100" value="0" style="width: 80px; background: transparent; border: none; color: inherit; padding: 0;" /></strong></div>
+              <div class="summary-item"><span>Jumlah Setelah Diskon</span><strong id="final-price">Rp 0</strong></div>
+              <div class="summary-item"><span>Bayar</span><strong><input id="payment-amount" type="number" min="0" value="0" style="width: 120px; background: transparent; border: none; color: inherit; padding: 0;" /></strong></div>
+              <div class="summary-item"><span>Kembali</span><strong id="change-amount">Rp 0</strong></div>
+            </div>
+            <button id="checkout-button" class="secondary">Checkout</button>
+          </div>
+          <div class="status" id="sales-status"></div>
+        </div>
+
+        <div class="panel" style="margin-top: 24px;">
+          <h2>Detail Keranjang</h2>
+          <table>
+              <thead>
+              <tr><th>Kode</th><th>Nama</th><th>Qty</th><th>Harga</th><th>Subtotal</th></tr>
+              </thead>
+            <tbody id="cart-items">
+              <tr><td colspan="5" class="small">Keranjang kosong.</td></tr>
+            </tbody>
+            </table>
+          </div>
+          <div class="summary">
+            <div class="summary-item"><span>Total Harga</span><span id="total-price">Rp 0</span></div>
+            <div class="summary-item"><span>Diskon</span><span id="discount-value">Rp 0</span></div>
+            <div class="summary-item"><strong>Bayar</strong><strong id="final-price">Rp 0</strong></div>
+            <div class="summary-item"><span>Kembalian</span><span id="change-amount">Rp 0</span></div>
+          </div>
+          <div style="margin-top:18px; display:flex; gap:14px; flex-wrap:wrap;">
+            <button id="checkout-button">Selesaikan Transaksi</button>
+            <button class="secondary" id="clear-cart">Kosongkan Keranjang</button>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top: 18px;">
+          <h2>History Transaksi</h2>
+          <div class="history-list" id="history-list">
+            <p class="small">Belum ada transaksi.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-stock" class="page">
+        <div class="grid grid-2">
+        <div class="panel">
+            <h2>Produk & Stok</h2>
+            <table>
+              <thead>
+                <tr><th>Kode</th><th>Nama</th><th>Harga</th><th>Stok</th><th>Diskon</th></tr>
+              </thead>
+              <tbody id="product-table"></tbody>
+            </table>
+          </div>
+          <div class="panel">
+            <h2>Perbarui Stok / Diskon</h2>
+            <div class="form-group">
+              <label for="update-code">Pilih Produk</label>
+              <select id="update-code"></select>
+            </div>
+            <div class="form-group">
+              <label for="update-stock">Stok Baru</label>
+              <input id="update-stock" type="number" min="0" value="0" />
+            </div>
+            <div class="form-group">
+              <label for="update-discount">Diskon Baru (%)</label>
+              <input id="update-discount" type="number" min="0" max="100" value="0" />
+            </div>
+            <button id="update-product" class="primary">Simpan Perubahan</button>
+            <button id="refresh-products" class="secondary" style="margin-top: 10px;">Segarkan Daftar</button>
+            <div id="stock-status" class="status">Pilih produk untuk memperbarui stok dan diskon.</div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top: 24px;">
+          <h2>Riwayat Transaksi</h2>
+          <div id="history-list" class="small">Belum ada transaksi.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const employees = { kasir: '1234' };
+    const products = [
+      { code: 'A001', name: 'Biskuit', price: 5500, stock: 24, discount: 5 },
+      { code: 'A002', name: 'Kopi Sachet', price: 6500, stock: 10, discount: 10 },
+      { code: 'A003', name: 'Roti Tawar', price: 12000, stock: 8, discount: 0 },
+      { code: 'A004', name: 'Minuman Botol', price: 9000, stock: 14, discount: 8 },
+      { code: 'A005', name: 'Snack Cokelat', price: 7200, stock: 18, discount: 0 }
+    ];
+
+    let cart = [];
+    let history = [];
+    let loggedIn = false;
+
+    const pages = {
+      login: document.getElementById('page-login'),
+      sales: document.getElementById('page-sales'),
+      stock: document.getElementById('page-stock')
+    };
+    const tabs = Array.from(document.querySelectorAll('.tab-button'));
+    const tabSales = tabs.find(tab => tab.dataset.page === 'sales');
+    const tabStock = tabs.find(tab => tab.dataset.page === 'stock');
+    const totalPriceText = document.getElementById('total-price');
+    const finalPriceText = document.getElementById('final-price');
+    const changeAmountText = document.getElementById('change-amount');
+    const loginStatus = document.getElementById('login-status');
+    const salesStatus = document.getElementById('sales-status');
+    const stockStatus = document.getElementById('stock-status');
+    const cartItems = document.getElementById('cart-items');
+    const productTable = document.getElementById('product-table');
+    const updateCode = document.getElementById('update-code');
+    const historyList = document.getElementById('history-list');
+    const discountPercentInput = document.getElementById('discount-percent');
+    const paymentInput = document.getElementById('payment-amount');
+
+    const formatRp = value => 'Rp ' + value.toLocaleString('id-ID');
+
+    const showPage = pageKey => {
+      Object.values(pages).forEach(page => page.classList.remove('active'));
+      pages[pageKey].classList.add('active');
+      tabs.forEach(tab => tab.classList.toggle('active', tab.dataset.page === pageKey));
+    };
+
+    const setTabsEnabled = enabled => {
+      [tabSales, tabStock].forEach(tab => tab.classList.toggle('disabled', !enabled));
+    };
+
+    const findProduct = code => products.find(item => item.code.toUpperCase() === code.toUpperCase());
+
+    const refreshProducts = () => {
+      productTable.innerHTML = products.map(item => `
+        <tr>
+          <td>${item.code}</td>
+          <td>${item.name}</td>
+          <td>${item.qty}</td>
+          <td>${formatRp(item.price)}</td>
+          <td>${item.stock}</td>
+          <td>${item.discount}%</td>
+        </tr>
+      `).join('');
+      updateCode.innerHTML = products.map(item => `<option value="${item.code}">${item.code} - ${item.name}</option>`).join('');
+    };
+
+    const refreshHistory = () => {
+      if (history.length === 0) {
+        historyList.innerHTML = '<p class="small">Belum ada transaksi.</p>';
+        return;
+      }
+      historyList.innerHTML = history.map(entry => {
+        const itemsText = entry.items.map(i => `${i.qty}x ${i.name}`).join(', ');
+        return `
+          <div class="history-entry">
+            <h4>${entry.date} - ${entry.employee}</h4>
+            <p>Barang: ${itemsText}</p>
+            <p>Total: ${formatRp(entry.total)}, Bayar: ${formatRp(entry.payment)}, Kembali: ${formatRp(entry.change)}</p>
+          </div>
+        `;
+      }).join('');
+    };
+
+    const updateCartDisplay = () => {
+      if (cart.length === 0) {
+        cartItems.innerHTML = '<tr><td colspan="5" class="small">Keranjang kosong.</td></tr>';
+      } else {
+        cartItems.innerHTML = cart.map(item => `
+        <tr>
+          <td>${item.code}</td>
+          <td>${item.name}</td>
+            <td>${item.qty}</td>
+          <td>${formatRp(item.price)}</td>
+            <td>${formatRp(item.subtotal)}</td>
+        </tr>
+      `).join('');
+      }
+
+      const total = cart.reduce((sum, item) => sum + item.subtotal, 0);
+      const discountPercent = Number(discountPercentInput.value) || 0;
+      const discountAmount = Math.round((total * discountPercent) / 100);
+      const final = Math.max(total - discountAmount, 0);
+      const payment = Number(paymentInput.value) || 0;
+      const change = Math.max(payment - final, 0);
+      totalPriceText.textContent = formatRp(total);
+      finalPriceText.textContent = formatRp(final);
+      changeAmountText.textContent = formatRp(change);
+    };
+
+    document.getElementById('login-button').addEventListener('click', () => {
+      const username = document.getElementById('employee-username').value.trim();
+      const password = document.getElementById('employee-password').value.trim();
+      if (!username || !password) {
+        loginStatus.textContent = 'Isi username dan password terlebih dahulu.';
+        loginStatus.className = 'status error';
+        return;
+      }
+      if (employees[username] === password) {
+        loggedIn = true;
+        setTabsEnabled(true);
+        showPage('sales');
+        loginStatus.textContent = `Selamat datang, ${username}! Anda dapat mulai kasir.`;
+        loginStatus.className = 'status success';
+      } else {
+        loginStatus.textContent = 'Username atau password salah.';
+        loginStatus.className = 'status error';
+      }
+    });
+
+    const updateTotals = () => {
+      updateCartDisplay();
+    };
+
+    document.getElementById('item-code').addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        document.getElementById('add-item').click();
+      }
+    });
+
+    document.getElementById('add-item').addEventListener('click', () => {
+      const code = document.getElementById('item-code').value.trim();
+      const qty = Number(document.getElementById('item-qty').value);
+      const product = findProduct(code);
+      if (!code || qty <= 0) {
+        salesStatus.textContent = 'Masukkan kode barang dan jumlah yang valid.';
+        salesStatus.className = 'status error';
+        return;
+      }
+      if (!product) {
+        salesStatus.textContent = 'Kode barang tidak ditemukan.';
+        salesStatus.className = 'status error';
+        return;
+      }
+      if (qty > product.stock) {
+        salesStatus.textContent = `Stok tidak cukup. Sisa ${product.stock} unit.`;
+        salesStatus.className = 'status error';
+        return;
+      }
+      const existing = cart.find(item => item.code === product.code);
+      if (existing) {
+        if (existing.qty + qty > product.stock) {
+          salesStatus.textContent = 'Total barang melebihi stok tersedia.';
+          salesStatus.className = 'status error';
+          return;
+        }
+        existing.qty += qty;
+        existing.subtotal = existing.qty * existing.price;
+      } else {
+        cart.push({ code: product.code, name: product.name, qty, price: product.price, subtotal: qty * product.price });
+      }
+      salesStatus.textContent = `${qty} ${product.name} berhasil ditambahkan ke keranjang.`;
+      salesStatus.className = 'status success';
+      updateCartDisplay();
+    });
+
+    discountPercentInput.addEventListener('input', updateCartDisplay);
+    paymentInput.addEventListener('input', updateCartDisplay);
+
+    document.getElementById('checkout-button').addEventListener('click', () => {
+      const total = cart.reduce((sum, item) => sum + item.subtotal, 0);
+      const discountPercent = Number(discountPercentInput.value) || 0;
+      const discountAmount = Math.round((total * discountPercent) / 100);
+      const final = Math.max(total - discountAmount, 0);
+      const payment = Number(paymentInput.value) || 0;
+
+      if (cart.length === 0) {
+        salesStatus.textContent = 'Keranjang masih kosong.';
+        salesStatus.className = 'status error';
+        return;
+      }
+
+      const displayedTotal = Number(totalPriceText.textContent.replace(/[^0-9]/g, ''));
+      const displayedFinal = Number(finalPriceText.textContent.replace(/[^0-9]/g, ''));
+      const displayedPayment = Number(document.getElementById('payment-amount').value) || 0;
+
+      if (displayedPayment < displayedFinal) {
+        salesStatus.textContent = 'Jumlah bayar kurang dari total.';
+        salesStatus.className = 'status error';
+        return;
+      }
+      const change = displayedPayment - displayedFinal;
+      cart.forEach(item => {
+        const product = findProduct(item.code);
+        if (product) product.stock = Math.max(product.stock - item.qty, 0);
+      });
+      const employee = document.getElementById('employee-username').value.trim() || 'karyawan';
+      history.unshift({
+        employee: document.getElementById('employee-username').value.trim(),
+        date: new Date().toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }),
+        items: cart.map(item => ({ name: item.name, qty: item.qty })),
+        total,
+        payment,
+        change: payment - final
+      });
+      cart = [];
+      updateCartDisplay();
+      refreshProducts();
+      refreshHistory();
+      paymentInput.value = '0';
+      discountPercentInput.value = '0';
+      salesStatus.textContent = `Transaksi berhasil. Kembalian ${formatRp(payment - final)}.`;
+      salesStatus.className = 'status success';
+    });
+
+    document.getElementById('update-product').addEventListener('click', () => {
+      const code = updateCode.value;
+      const stockValue = Number(document.getElementById('update-stock').value);
+      const discountValue = Number(document.getElementById('update-discount').value);
+      const product = findProduct(code);
+      if (!product) {
+        stockStatus.textContent = 'Pilih produk yang valid.';
+        stockStatus.className = 'status error';
+        return;
+      }
+      if (stockValue < 0 || discountValue < 0 || discountValue > 100) {
+        stockStatus.textContent = 'Masukkan nilai stok dan diskon yang valid.';
+        stockStatus.className = 'status error';
+        return;
+      }
+      product.stock = stockValue;
+      product.discount = discountValue;
+      refreshProducts();
+      stockStatus.textContent = `Stok dan diskon ${product.name} berhasil diperbarui.`;
+      stockStatus.className = 'status success';
+      refreshProducts();
+    });
+
+    document.getElementById('refresh-products').addEventListener('click', () => {
+      refreshProducts();
+      stockStatus.textContent = 'Daftar barang diperbarui.';
+      stockStatus.className = 'status';
+    });
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        if (tab.classList.contains('disabled')) return;
+        showPage(tab.dataset.page);
+      });
+    });
+
+    refreshProducts();
+    refreshHistory();
+    updateTotals();
+  </script>
+</body>
+</html>
